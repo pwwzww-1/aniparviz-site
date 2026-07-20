@@ -255,6 +255,12 @@
     background:linear-gradient(150deg, var(--panel2), #10131a);
     display:flex; align-items:center; justify-content:center;
     position:relative;
+    overflow:hidden;
+  }
+  .card-thumb img{
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    object-fit:cover;
   }
   .card-thumb .badge{
     position:absolute; top:8px; left:8px;
@@ -265,6 +271,11 @@
     letter-spacing:0.5px;
     padding:3px 8px;
     border-radius:5px;
+    z-index:2;
+  }
+  .card-thumb .badge.soon{
+    background:var(--amber);
+    color:var(--ink);
   }
   .play-ring{
     width:44px; height:44px;
@@ -272,6 +283,8 @@
     border:2px solid var(--amber);
     display:flex; align-items:center; justify-content:center;
     opacity:0.85;
+    z-index:2;
+    background:rgba(10,12,16,0.35);
   }
   .play-ring::after{
     content:'';
@@ -464,21 +477,31 @@
   /* ============================================================
      MƏZMUNU BURADA İDARƏ EDİRSƏN
      Hər yeni video üçün aşağıdakı siyahıya bir obyekt əlavə et.
+
      youtubeId: YouTube linkindəki v= dən sonrakı hissə
      (məs: https://youtube.com/watch?v=ABC123 -> "ABC123")
+     — Bunu versən, üz qapağı şəkli AVTOMATIK YouTube-dan gəlir.
+
+     cover: (İSTƏYƏ BAĞLI) öz şəklinin linki. Bunu versən,
+     YouTube-un avtomatik şəklinin ƏVƏZİNƏ bu şəkil göstərilir.
+     "Tezliklə" elanları üçün bu SƏTİR MÜTLƏQ lazımdır.
+
+     comingSoon: true qoysan, kart "Tezliklə" nişanı ilə görünür
+     və üstünə basanda video açılmır (çünki hələ video yoxdur).
      ============================================================ */
   const CONTENT = [
     {
-      title: "Nümunə Bölüm 1",
-      category: "Anime",
-      desc: "Buraya qısa təsvir yaz.",
-      youtubeId: "dQw4w9WgXcQ"
+      title: "DENZY YENİLMƏYƏ DEVAMMI EDECEK?",
+      category: "Film",
+      desc: "Təsvir tezliklə əlavə olunacaq.",
+      youtubeId: "drhtLGey0VM"
     },
     {
-      title: "Nümunə Qısa Film",
-      category: "Film",
-      desc: "Buraya qısa təsvir yaz.",
-      youtubeId: "dQw4w9WgXcQ"
+      title: "Yeni Serial (Tezliklə)",
+      category: "Anime",
+      desc: "Tezliklə platformada.",
+      cover: "https://raw.githubusercontent.com/pwwzww-1/aniparviz-site/main/tezlikle-cover.jpeg",
+      comingSoon: true
     }
   ];
 
@@ -504,6 +527,12 @@
     });
   }
 
+  function thumbFor(item){
+    if(item.cover) return item.cover;
+    if(item.youtubeId) return `https://img.youtube.com/vi/${item.youtubeId}/hqdefault.jpg`;
+    return "";
+  }
+
   function renderGrid(){
     const filtered = CONTENT.filter(item=>{
       const matchCat = activeCategory === "Hamısı" || item.category === activeCategory;
@@ -514,21 +543,27 @@
     countEl.textContent = filtered.length + " nəticə";
     emptyEl.style.display = filtered.length ? 'none' : 'block';
 
-    gridEl.innerHTML = filtered.map((item, i)=>`
+    gridEl.innerHTML = filtered.map((item)=>{
+      const thumb = thumbFor(item);
+      return `
       <div class="card" data-index="${CONTENT.indexOf(item)}">
         <div class="card-thumb">
-          <span class="badge">${item.category}</span>
-          <div class="play-ring"></div>
+          ${thumb ? `<img src="${thumb}" alt="${item.title}" loading="lazy">` : ''}
+          <span class="badge ${item.comingSoon ? 'soon' : ''}">${item.comingSoon ? 'Tezliklə' : item.category}</span>
+          ${item.comingSoon ? '' : '<div class="play-ring"></div>'}
         </div>
         <div class="card-body">
           <h3>${item.title}</h3>
           <p>${item.category}</p>
         </div>
       </div>
-    `).join('');
+    `;}).join('');
 
     gridEl.querySelectorAll('.card').forEach(card=>{
-      card.addEventListener('click', ()=> openModal(CONTENT[card.dataset.index]));
+      const item = CONTENT[card.dataset.index];
+      if(!item.comingSoon){
+        card.addEventListener('click', ()=> openModal(item));
+      }
     });
   }
 
